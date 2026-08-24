@@ -46,7 +46,7 @@ export default function ContributionPage() {
 
   const fetchContributions = async () => {
     try {
-      const response = await contributionService.getMyContributions(page, 10);
+      const response = await contributionService.getMyContributions(page, 100);
       setContributions(response.data);
       if (response.pagination) {
         setTotalPages(response.pagination.totalPages);

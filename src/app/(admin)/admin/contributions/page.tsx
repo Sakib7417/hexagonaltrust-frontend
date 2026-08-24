@@ -18,32 +18,49 @@ export default function AdminContributionsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [userLookup, setUserLookup] = useState<Record<string, { uniqueId?: string }>>({});
+  const [userLookup, setUserLookup] = useState<Record<string, { uniqueId?: string; phone?: string; email?: string; name?: string }>>({});
 
   useEffect(() => {
     fetchContributions();
   }, [filter, page]);
 
   const handleSearch = () => {
-  if (page !== 1) {
-    setPage(1);
-  } else {
-    fetchContributions(); 
-  }
-};
+    setFilter('all');
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      fetchContributions('all', 1);
+    }
+  };
 
-  const fetchContributions = async () => {
+  const fetchContributions = async (requestedFilter = filter, requestedPage = page) => {
     try {
       setLoading(true);
       const [contributionResponse, usersResponse] = await Promise.all([
-        adminService.getContributions(page, 20, filter),
-        adminService.getUsers(1, 500),
+        adminService.getContributions(requestedPage, 100, requestedFilter, search),
+        adminService.getUsers(1, 100),
       ]);
 
-      const lookup: Record<string, { uniqueId?: string }> = {};
-      (usersResponse.data || []).forEach((user) => {
+      const allUsers = [...(usersResponse.data || [])];
+      const userPages = usersResponse.pagination?.totalPages || 1;
+      if (userPages > 1) {
+        const remainingPages = await Promise.all(
+          Array.from({ length: userPages - 1 }, (_, index) =>
+            adminService.getUsers(index + 2, 100)
+          )
+        );
+        remainingPages.forEach((response) => allUsers.push(...(response.data || [])));
+      }
+
+      const lookup: Record<string, { uniqueId?: string; phone?: string; email?: string; name?: string }> = {};
+      allUsers.forEach((user) => {
         if (user.id) {
-          lookup[user.id] = { uniqueId: user.uniqueId };
+          lookup[user.id] = {
+            uniqueId: user.uniqueId || (user as any).uniqueID || (user as any).unique_id,
+            phone: user.phone,
+            email: user.email,
+            name: user.name,
+          };
         }
       });
 
@@ -106,12 +123,35 @@ export default function AdminContributionsPage() {
   };
 
   const getUniqueId = (contrib: Contribution) => {
-    return (
-      userLookup[contrib.userId]?.uniqueId ||
-      userLookup[contrib.user?.id || '']?.uniqueId ||
-      contrib.user?.uniqueId ||
-      'N/A'
+    const rawUserId = contrib.userId as unknown;
+    const userId = typeof rawUserId === 'string'
+      ? rawUserId
+      : rawUserId && typeof rawUserId === 'object' && 'id' in rawUserId
+        ? String(rawUserId.id)
+        : rawUserId && typeof rawUserId === 'object' && '_id' in rawUserId
+          ? String(rawUserId._id)
+          : contrib.user?.id;
+    const populatedUniqueId = rawUserId && typeof rawUserId === 'object'
+      ? ('uniqueId' in rawUserId ? rawUserId.uniqueId : 'uniqueID' in rawUserId ? rawUserId.uniqueID : undefined)
+      : undefined;
+
+    if (populatedUniqueId || contrib.user?.uniqueId) {
+      return String(populatedUniqueId || contrib.user?.uniqueId);
+    }
+
+    const directUser = userId ? userLookup[userId] : undefined;
+    if (directUser?.uniqueId) return directUser.uniqueId;
+
+    const phone = contrib.user?.phone;
+    const email = contrib.user?.email?.toLowerCase().trim();
+    const name = contrib.user?.name?.toLowerCase().trim();
+    const matchedUser = Object.values(userLookup).find((user) =>
+      (phone && user.phone && String(user.phone).replace(/\D/g, '') === String(phone).replace(/\D/g, '')) ||
+      (email && user.email?.toLowerCase().trim() === email) ||
+      (name && user.name?.toLowerCase().trim() === name)
     );
+
+    return matchedUser?.uniqueId || 'N/A';
   };
 
   const filteredContributions = contributions.filter((c) => {
@@ -158,7 +198,12 @@ export default function AdminContributionsPage() {
             type="text"
             placeholder="Search by transaction ID or user..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setSearch(value);
+              setFilter(value.trim() ? 'all' : 'pending');
+              setPage(1);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 handleSearch();
@@ -168,7 +213,7 @@ export default function AdminContributionsPage() {
           />
         </div>
 
-        <Button onClick={handleSearch}>
+        <Button onClick={handleSearch} variant="outline">
           <Search className="w-4 h-4 mr-2" />
           Search
         </Button>

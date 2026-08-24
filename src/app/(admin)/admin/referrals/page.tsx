@@ -24,10 +24,10 @@ export default function AdminReferralsPage() {
     fetchReferrals();
   }, [page]);
 
-  const fetchReferrals = async () => {
+  const fetchReferrals = async (requestedPage = page) => {
     try {
       setLoading(true);
-      const response = await referralService.getAllReferrals(page, 20, search);
+      const response = await referralService.getAllReferrals(requestedPage, 100, search);
       setUsers(response.data);
       if (response.pagination) {
         setTotalPages(response.pagination.totalPages);
@@ -40,8 +40,11 @@ export default function AdminReferralsPage() {
   };
 
   const handleSearch = () => {
-    setPage(1);
-    fetchReferrals();
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      fetchReferrals(1);
+    }
   };
 
   const handleViewTree = async (userId: string) => {

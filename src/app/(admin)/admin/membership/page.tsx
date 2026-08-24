@@ -23,10 +23,10 @@ export default function AdminMembershipPage() {
     fetchMemberships();
   }, [page]);
 
-  const fetchMemberships = async () => {
+  const fetchMemberships = async (requestedPage = page) => {
     try {
       setLoading(true);
-      const response = await membershipService.getAllForms(page, 20, search);
+      const response = await membershipService.getAllForms(requestedPage, 100, search);
       setMemberships(response.data);
       if (response.pagination) {
         setTotalPages(response.pagination.totalPages);
@@ -39,8 +39,11 @@ export default function AdminMembershipPage() {
   };
 
   const handleSearch = () => {
-    setPage(1);
-    fetchMemberships();
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      fetchMemberships(1);
+    }
   };
 
   if (loading) {

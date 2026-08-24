@@ -10,7 +10,7 @@ export const withdrawService = {
     return response.data;
   },
 
-  getMyWithdraws: async (page = 1, limit = 10, status?: string) => {
+  getMyWithdraws: async (page = 1, limit = 100, status?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),

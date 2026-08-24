@@ -11,7 +11,7 @@ export default function CalendarPage() {
   const [calendar, setCalendar] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const limit = 20;
+  const limit = 100;
 
   useEffect(() => {
     fetchCalendar();

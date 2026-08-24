@@ -10,7 +10,7 @@ export const contributionService = {
     return response.data;
   },
 
-  getMyContributions: async (page = 1, limit = 10, status?: string) => {
+  getMyContributions: async (page = 1, limit = 100, status?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
@@ -36,7 +36,7 @@ export const walletService = {
     return response.data;
   },
 
-  getRewardHistory: async (page = 1, limit = 10) => {
+  getRewardHistory: async (page = 1, limit = 100) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
@@ -49,7 +49,7 @@ export const walletService = {
 };
 
 export const rewardService = {
-  getMyRewards: async (page = 1, limit = 10) => {
+  getMyRewards: async (page = 1, limit = 100) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),

@@ -51,7 +51,7 @@ export default function WithdrawPage() {
 
   const fetchWithdraws = async () => {
     try {
-      const response = await withdrawService.getMyWithdraws(page, 10);
+      const response = await withdrawService.getMyWithdraws(page, 100);
       setWithdraws(response.data);
       if (response.pagination) {
         setTotalPages(response.pagination.totalPages);

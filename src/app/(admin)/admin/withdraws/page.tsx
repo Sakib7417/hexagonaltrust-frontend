@@ -32,7 +32,7 @@ const [filter, setFilter] = useState<string>("");
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [selectedWithdraw, setSelectedWithdraw] = useState<WithdrawRequest | null>(null);
   const [membershipLookup, setMembershipLookup] = useState<Record<string, any>>({});
-  const [memberLookup, setMemberLookup] = useState<Record<string, { uniqueId?: string }>>({});
+  const [memberLookup, setMemberLookup] = useState< Record< string, { uniqueId?: string; phone?: string; email?: string; name?: string; } > >({});
 
   useEffect(() => {
     console.log("Stored filter:", localStorage.getItem("withdrawFilter"));
@@ -55,26 +55,56 @@ const [filter, setFilter] = useState<string>("");
     try {
       setLoading(true);
       const [withdrawResponse, membershipResponse, usersResponse] = await Promise.all([
-        adminService.getWithdraws(page, 20, filter),
-        membershipService.getAllForms(1, 500),
-        adminService.getUsers(1, 500),
+        adminService.getWithdraws(page, 100, filter, search),
+        membershipService.getAllForms(1, 100),
+        adminService.getUsers(1, 100),
       ]);
 
+      const allMemberships = [...(membershipResponse.data || [])];
+      const allUsers = [...(usersResponse.data || [])];
+      const membershipPages = membershipResponse.pagination?.totalPages || 1;
+      const userPages = usersResponse.pagination?.totalPages || 1;
+
+      const [remainingMembershipPages, remainingUserPages] = await Promise.all([
+        Promise.all(
+          Array.from({ length: membershipPages - 1 }, (_, index) =>
+            membershipService.getAllForms(index + 2, 100)
+          )
+        ),
+        Promise.all(
+          Array.from({ length: userPages - 1 }, (_, index) =>
+            adminService.getUsers(index + 2, 100)
+          )
+        ),
+      ]);
+
+      remainingMembershipPages.forEach((response) => allMemberships.push(...(response.data || [])));
+      remainingUserPages.forEach((response) => allUsers.push(...(response.data || [])));
+
       const lookup: Record<string, any> = {};
-      const userLookup: Record<string, { uniqueId?: string }> = {};
+      const userLookup: Record<string, { uniqueId?: string; phone?: string; email?: string; name?: string }> = {};
 
-      (membershipResponse.data || []).forEach((membership: any) => {
-        const userId = membership?.user?.id || membership?.userId;
+      allMemberships.forEach((membership: any) => {
+        const membershipUserId = membership?.userId;
+        const userId = membership?.user?.id || membership?.user?._id ||
+          (typeof membershipUserId === 'object'
+            ? membershipUserId?.id || membershipUserId?._id
+            : membershipUserId);
         if (userId) {
-          lookup[userId] = membership;
+          lookup[String(userId)] = membership;
         }
       });
 
-      (usersResponse.data || []).forEach((user) => {
-        if (user.id) {
-          userLookup[user.id] = { uniqueId: user.uniqueId };
-        }
-      });
+    allUsers.forEach((user) => {
+  if (user.id) {
+    userLookup[user.id] = {
+      uniqueId: user.uniqueId || (user as any).uniqueID || (user as any).unique_id,
+      phone: user.phone,
+      email: user.email,
+      name: user.name,
+    };
+  }
+});
 
       setMembershipLookup(lookup);
       setMemberLookup(userLookup);
@@ -125,6 +155,14 @@ const [filter, setFilter] = useState<string>("");
     }
   };
 
+  const handleSearch = () => {
+    if (page !== 1) {
+      setPage(1);
+    } else {
+      fetchWithdraws();
+    }
+  };
+
   const getStatusIcon = (status: string) => {
     switch (status.toLowerCase()) {
       case 'approved':
@@ -151,21 +189,123 @@ const [filter, setFilter] = useState<string>("");
     }
   };
 
-  const getUserUniqueId = (withdraw: WithdrawRequest) => {
-    const userId = withdraw.userId || withdraw.user?.id;
-    const membershipUser = membershipLookup[userId || ''];
-    const uniqueId =
-      memberLookup[userId || '']?.uniqueId ||
-      membershipUser?.user?.uniqueId ||
-      withdraw.user?.uniqueId ||
-      'N/A';
+  const getWithdrawUserId = (withdraw: WithdrawRequest) => {
+    const userId = withdraw.userId as unknown;
 
-    return uniqueId;
+    if (typeof userId === 'string') return userId;
+    if (userId && typeof userId === 'object') {
+      if ('id' in userId && userId.id) return String(userId.id);
+      if ('_id' in userId && userId._id) return String(userId._id);
+    }
+
+    return withdraw.user?.id;
   };
 
+  const findMembership = (withdraw: WithdrawRequest) => {
+    const userId = getWithdrawUserId(withdraw);
+    if (userId && membershipLookup[userId]) return membershipLookup[userId];
+
+    const phone = withdraw.user?.phone;
+    const email = withdraw.user?.email?.toLowerCase().trim();
+    const name = withdraw.user?.name?.toLowerCase().trim();
+    const upiId = withdraw.upiId?.toLowerCase().trim();
+    return Object.values(membershipLookup).find((membership: any) => {
+      const memberUser = membership?.user;
+      return (
+        (phone && memberUser?.phone && String(memberUser.phone).replace(/\D/g, '') === String(phone).replace(/\D/g, '')) ||
+        (email && memberUser?.email?.toLowerCase().trim() === email) ||
+        (name && memberUser?.name?.toLowerCase().trim() === name) ||
+        (upiId && membership?.upiId?.toLowerCase().trim() === upiId)
+      );
+    });
+  };
+
+  const getUserUniqueId = (withdraw: WithdrawRequest) => {
+  const userId = getWithdrawUserId(withdraw);
+  const populatedUser = withdraw.userId as unknown;
+
+  if (populatedUser && typeof populatedUser === 'object') {
+    const uniqueId = 'uniqueId' in populatedUser
+      ? populatedUser.uniqueId
+      : 'uniqueID' in populatedUser
+        ? populatedUser.uniqueID
+        : 'unique_id' in populatedUser
+          ? populatedUser.unique_id
+          : undefined;
+    if (uniqueId) return String(uniqueId);
+  }
+
+  // 1. Directly from withdrawal user
+  if (withdraw.user?.uniqueId || (withdraw.user as any)?.uniqueID || (withdraw.user as any)?.unique_id) {
+    return withdraw.user?.uniqueId || (withdraw.user as any).uniqueID || (withdraw.user as any).unique_id;
+  }
+
+  // 2. Find by user ID
+  if (userId) {
+    const user = memberLookup[userId];
+
+    if (user?.uniqueId) {
+      return user.uniqueId;
+    }
+
+    const membership = membershipLookup[userId];
+
+    if (membership?.user?.uniqueId || membership?.user?.uniqueID || membership?.user?.unique_id) {
+      return membership.user.uniqueId || membership.user.uniqueID || membership.user.unique_id;
+    }
+
+    if (membership?.uniqueId || membership?.uniqueID || membership?.unique_id) {
+      return membership.uniqueId || membership.uniqueID || membership.unique_id;
+    }
+  }
+
+  // 3. Find by phone number
+  const phone = withdraw.user?.phone;
+
+  if (phone) {
+    const normalizedPhone = String(phone).replace(/\D/g, '');
+
+    const matchedUser = Object.values(memberLookup).find((user) => {
+      if (!user.phone) return false;
+
+      return String(user.phone).replace(/\D/g, '') === normalizedPhone;
+    });
+
+    if (matchedUser?.uniqueId) {
+      return matchedUser.uniqueId;
+    }
+  }
+
+  // 4. Find by email
+  const email = withdraw.user?.email;
+
+  if (email) {
+    const matchedUser = Object.values(memberLookup).find(
+      (user) =>
+        user.email?.toLowerCase().trim() === email.toLowerCase().trim()
+    );
+
+    if (matchedUser?.uniqueId) {
+      return matchedUser.uniqueId;
+    }
+  }
+
+  const name = withdraw.user?.name?.toLowerCase().trim();
+  if (name) {
+    const matchedUser = Object.values(memberLookup).find(
+      (user) => user.name?.toLowerCase().trim() === name
+    );
+
+    if (matchedUser?.uniqueId) {
+      return matchedUser.uniqueId;
+    }
+  }
+
+  return 'N/A';
+};
   const getBankDetails = (withdraw: WithdrawRequest) => {
     const membership =
-      membershipLookup[withdraw.userId] ||
+      findMembership(withdraw) ||
       withdraw.user?.membership ||
       withdraw.member || {
         accountHolder: withdraw.accountHolder,
@@ -209,6 +349,7 @@ const [filter, setFilter] = useState<string>("");
                   placeholder="Search by UPI ID or user..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                   className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
               </div>

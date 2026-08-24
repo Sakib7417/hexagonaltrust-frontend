@@ -56,7 +56,7 @@ export default function AdminUsersPage() {
 
       const response = await adminService.getUsers(
         page,
-        20,
+        100,
         filter === "all" ? undefined : filter,
         search,
       );

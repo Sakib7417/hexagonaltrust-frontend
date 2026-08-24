@@ -30,7 +30,7 @@ export const useUserStore = create<UserState>((set) => ({
       throw error;
     }
   },
-  fetchContributions: async (page = 1, limit = 10, status) => {
+  fetchContributions: async (page = 1, limit = 100, status) => {
     try {
       set({ loading: true });
       const response = await userService.getContributions(page, limit, status);
@@ -40,7 +40,7 @@ export const useUserStore = create<UserState>((set) => ({
       throw error;
     }
   },
-  fetchWithdraws: async (page = 1, limit = 10, status) => {
+  fetchWithdraws: async (page = 1, limit = 100, status) => {
     try {
       set({ loading: true });
       const response = await userService.getWithdraws(page, limit, status);
@@ -50,7 +50,7 @@ export const useUserStore = create<UserState>((set) => ({
       throw error;
     }
   },
-  fetchRewards: async (page = 1, limit = 10) => {
+  fetchRewards: async (page = 1, limit = 100) => {
     try {
       set({ loading: true });
       const response = await userService.getRewards(page, limit);

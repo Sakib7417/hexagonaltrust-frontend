@@ -46,7 +46,7 @@ export default function AdminRewardsPage() {
       setLoading(true);
       const response = await adminService.getRewards(
         page,
-        20,
+        100,
         statusFilter !== 'all' ? statusFilter : undefined,
         dateFilter || undefined
       );

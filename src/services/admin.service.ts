@@ -15,7 +15,7 @@ export const adminService = {
     return response.data.data;
   },
 
-  getUsers: async (page = 1, limit = 10, status?: string, search?: string) => {
+  getUsers: async (page = 1, limit = 100, status?: string, search?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
@@ -41,7 +41,7 @@ export const adminService = {
     return response.data.data;
   },
 
-  getContributions: async (page = 1, limit = 10, status?: string, search?: string) => {
+  getContributions: async (page = 1, limit = 100, status?: string, search?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
@@ -68,7 +68,7 @@ export const adminService = {
     return response.data.data;
   },
 
-  getWithdraws: async (page = 1, limit = 10, status?: string, search?: string) => {
+  getWithdraws: async (page = 1, limit = 100, status?: string, search?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
@@ -96,7 +96,7 @@ export const adminService = {
     return response.data.data;
   },
 
-  getRewards: async (page = 1, limit = 10, status?: string, date?: string) => {
+  getRewards: async (page = 1, limit = 100, status?: string, date?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),

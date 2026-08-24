@@ -14,7 +14,7 @@ export const membershipService = {
   },
 
   // Get all membership forms (Admin)
-  getAllForms: async (page = 1, limit = 10, search?: string) => {
+  getAllForms: async (page = 1, limit = 100, search?: string) => {
     const params: any = { page, limit };
     if (search) params.search = search;
 
@@ -24,7 +24,16 @@ export const membershipService = {
 
   // Update a membership form by id (Admin)
   updateForm: async (id: string, formData: any) => {
-    const response = await api.put(`/membership/${id}`, formData);
-    return response.data;
+    try {
+      const response = await api.put(`/membership/${id}`, formData);
+      return response.data;
+    } catch (error: any) {
+      if (error?.status !== 404) {
+        throw error;
+      }
+
+      const response = await api.put(`/admin/membership/${id}`, formData);
+      return response.data;
+    }
   },
 };

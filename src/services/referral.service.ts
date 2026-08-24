@@ -15,7 +15,7 @@ export const referralService = {
   },
 
   // Get all referrals (admin)
-  getAllReferrals: async (page = 1, limit = 10, search?: string) => {
+  getAllReferrals: async (page = 1, limit = 100, search?: string) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
