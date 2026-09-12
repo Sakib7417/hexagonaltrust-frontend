@@ -139,7 +139,7 @@ export default function AdminReferralsPage() {
                             </span>
                           </TableCell>
                           <TableCell className="font-medium">{user.name}</TableCell>
-                          <TableCell>{user.email}</TableCell>
+                          <TableCell>{user.phone}</TableCell>
                           <TableCell>
                             {user.referredBy ? (
                               <div className="flex items-center gap-1">
@@ -267,7 +267,7 @@ function AdminTreeNode({ node, level }: { node: ReferralNode; level: number }) {
           <Badge variant="outline" className="text-xs">
             L{level}
           </Badge>
-          <span className="text-xs text-gray-400">{node.user.email}</span>
+          <span className="text-xs text-gray-400">{node.user.phone}</span>
         </div>
         <Badge
           className={
