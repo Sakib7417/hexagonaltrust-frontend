@@ -122,7 +122,7 @@ export default function AdminReferralsPage() {
                     <TableRow>
                       <TableHead>Unique ID</TableHead>
                       <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
+                      <TableHead>Phone</TableHead>
                       <TableHead>Referred By</TableHead>
                       <TableHead>Direct Referrals</TableHead>
                       <TableHead>Total Downline</TableHead>
