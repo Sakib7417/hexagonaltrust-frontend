@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import Header from '@/components/layout/Header';
 import { NewsTicker } from '@/components/ui/news-ticker';
 import {
+  Shield,
   Users,
   TrendingUp,
   Wallet,
@@ -14,7 +15,6 @@ import {
   Target,
   Eye,
   ShieldCheck,
-  FileText,
 } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
@@ -259,18 +259,6 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
-
-      <a
-        href="/HEXGONAL_TRUST.pdf"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="View Hexagonal Trust plan PDF"
-        title="View plan PDF"
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(37,99,235,0.35)] transition-all duration-200 hover:-translate-y-1 hover:bg-blue-700 hover:shadow-[0_16px_34px_rgba(37,99,235,0.45)] focus:outline-none focus:ring-4 focus:ring-blue-300"
-      >
-        <FileText size={18} />
-        <span>View PDF</span>
-      </a>
     </div>
   );
 }
