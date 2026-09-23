@@ -412,7 +412,10 @@ const [filter, setFilter] = useState<string>("");
                           <TableCell>
                             <button
                               type="button"
-                              onClick={() => withdraw.userId && router.push(`/admin/users/${withdraw.userId}/withdrawals`)}
+                              onClick={() => {
+                                const userId = getWithdrawUserId(withdraw);
+                                if (userId) router.push(`/admin/users/${userId}/withdrawals`);
+                              }}
                               className="font-mono text-sm font-semibold text-purple-700 transition-colors hover:text-purple-900 hover:opacity-80"
                             >
                               {uniqueId}

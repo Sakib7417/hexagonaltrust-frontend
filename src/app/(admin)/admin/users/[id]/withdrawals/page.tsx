@@ -25,15 +25,33 @@ export default function UserWithdrawalsPage() {
   const fetchUserWithdrawals = async () => {
     try {
       setLoading(true);
-      const [userResponse, withdrawalsResponse] = await Promise.all([
+      const [userResponse, firstWithdrawalsResponse] = await Promise.all([
         adminService.getUser(userId),
         adminService.getWithdraws(1, 100, 'all'),
       ]);
 
-      setUser(userResponse);
-      const filtered = (withdrawalsResponse.data || []).filter(
-        (withdraw) => withdraw.userId === userId || withdraw.user?.id === userId
+      const totalPages = firstWithdrawalsResponse.pagination?.totalPages || 1;
+      const remainingPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, index) =>
+          adminService.getWithdraws(index + 2, 100, 'all')
+        )
       );
+      const allWithdrawals = [
+        ...(firstWithdrawalsResponse.data || []),
+        ...remainingPages.flatMap((response) => response.data || []),
+      ];
+
+      setUser(userResponse);
+      const filtered = allWithdrawals.filter((withdraw) => {
+        const withdrawalUserId = withdraw.userId as unknown;
+        const normalizedUserId =
+          typeof withdrawalUserId === 'object' && withdrawalUserId !== null
+            ? (withdrawalUserId as { id?: string; _id?: string }).id ||
+              (withdrawalUserId as { id?: string; _id?: string })._id
+            : withdrawalUserId;
+
+        return String(normalizedUserId || withdraw.user?.id) === userId;
+      });
       setWithdraws(filtered);
     } catch (error: any) {
       toast.error(error.message || 'Failed to fetch user withdrawals');
