@@ -22,6 +22,12 @@ export const membershipService = {
     return response.data;
   },
 
+  // Get a membership form by id (Admin)
+  getFormById: async (id: string) => {
+    const response = await api.get(`/membership/${id}`);
+    return response.data;
+  },
+
   // Update a membership form by id (Admin)
   updateForm: async (id: string, formData: any) => {
     try {
