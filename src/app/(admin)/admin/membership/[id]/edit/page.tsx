@@ -62,14 +62,8 @@ export default function AdminMembershipEditPage() {
   const fetchMembership = async () => {
     try {
       setLoading(true);
-      const response = await membershipService.getAllForms(1, 100);
-      const form = response.data.find((item: any) => item.id === membershipId);
-
-      if (!form) {
-        toast.error('Membership form not found');
-        router.push('/admin/membership');
-        return;
-      }
+      const response = await membershipService.getFormById(membershipId);
+      const form = response.data;
 
       reset({
         fullName: form.fullName || '',

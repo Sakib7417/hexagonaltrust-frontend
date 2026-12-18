@@ -25,15 +25,8 @@ export default function AdminMembershipDetailPage() {
   const fetchMembership = async () => {
     try {
       setLoading(true);
-      const response = await membershipService.getAllForms(1, 100);
-      const form = response.data.find((f: any) => f.id === membershipId);
-      
-      if (form) {
-        setMembership(form);
-      } else {
-        toast.error('Membership form not found');
-        router.push('/admin/membership');
-      }
+      const response = await membershipService.getFormById(membershipId);
+      setMembership(response.data);
     } catch (error: any) {
       toast.error(error.message || 'Failed to fetch membership');
       router.push('/admin/membership');
